@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import logging
+import sys
 from pathlib import Path
 
 from ghdcbot.config.loader import load_config
@@ -230,7 +231,16 @@ def main() -> None:
             else:  # md
                 out = format_audit_markdown(filtered)
             if args.output:
-                Path(args.output).write_text(out, encoding="utf-8")
+                newline = "" if args.format == "csv" else None
+                Path(args.output).write_text(out, encoding="utf-8", newline=newline)
+            elif args.format == "csv":
+                # The CSV writer has already supplied each record terminator.
+                buffer = getattr(sys.stdout, "buffer", None)
+                if buffer is None:
+                    sys.stdout.write(out)
+                else:
+                    sys.stdout.flush()
+                    buffer.write(out.encode(sys.stdout.encoding, sys.stdout.errors))
             else:
                 print(out)
         elif args.command == "identity":
